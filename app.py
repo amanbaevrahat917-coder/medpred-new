@@ -13,6 +13,49 @@ from trainer_access import require_trainer_access
 
 st.set_page_config(page_title="СПИН · Визит к педиатру", page_icon="🩺", layout="wide")
 
+THEME = """
+<style>
+:root { --spin-red: #bd3846; }
+[data-testid="stMainBlockContainer"] {max-width: 1000px;}
+.spin-banner, [data-testid="stMain"] h1 {
+  background:linear-gradient(118deg,#19191e 0%,#29262d 66%,#641f2a 100%);
+  color:#fff4f4; border-bottom:4px solid #c53e49; border-radius:18px;
+  padding:clamp(20px,4vw,40px); box-sizing:border-box;
+}
+.spin-banner {margin:0 0 12px;}
+.spin-brand {font:700 13px/1.2 system-ui,sans-serif;letter-spacing:.14em;color:#ff9da5;}
+.spin-banner h1,[data-testid="stMain"] .spin-banner h1 {
+  background:none;border:0;border-radius:0;color:white;padding:0;
+  margin:12px 0 0;font:750 clamp(25px,4vw,42px)/1.13 system-ui,sans-serif;
+  letter-spacing:-.035em;overflow-wrap:break-word;
+}
+.spin-doctor {background:#faf9f8;border:1px solid #ddd8da;border-left:5px solid var(--spin-red);
+  color:#24222a;border-radius:13px;padding:14px 18px;margin:0 0 12px;}
+.spin-doctor strong {display:block;font-size:19px;color:#27232c;}
+.spin-doctor small {font-size:14px;color:#57525d;}
+[data-testid="stChatMessage"],[data-testid="stForm"] {border-radius:15px;}
+[data-testid="stChatMessage"] {border-inline-start:3px solid #b94552;}
+button[kind="primary"],[data-testid="stBaseButton-primary"] {
+  background:#a32e41;color:white;border-color:#a32e41;border-radius:10px;
+}
+button[kind="primary"]:hover,[data-testid="stBaseButton-primary"]:hover {background:#882337;color:white;}
+@media(max-width:640px) {
+  .spin-banner {padding:20px;border-radius:14px;}
+  .spin-doctor {padding:12px 15px;}
+}
+</style>
+"""
+st.markdown(THEME, unsafe_allow_html=True)
+
+
+def section_header(title):
+    # Only fixed section titles from this file are used here.
+    st.markdown(
+        '<header class="spin-banner"><div class="spin-brand">SELTFAR</div>'
+        f'<h1>{title}</h1></header>', unsafe_allow_html=True,
+    )
+
+
 CASES = {
     "1. Врач рекомендует только питьё": "Обычно я обсуждаю с родителями питьевой режим. Сироп на таком приёме обычно не рекомендую.",
     "2. Мунаторил": "В этой ситуации я обычно рекомендую Мунаторил.",
@@ -102,7 +145,7 @@ def show_dialog(dialog):
 
 
 def results():
-    st.title("Результаты сотрудников")
+    section_header("Результаты сотрудников")
     password = st.text_input("Пароль раздела результатов", type="password")
     expected = secret("RESULTS_PASSWORD")
     if not password or not expected or not hmac.compare_digest(password.encode(), expected.encode()):
@@ -155,8 +198,11 @@ def new_visit():
 
 
 def trainer():
-    st.title("СПИН · Визит к педиатру")
-    st.caption("Асель Аскаровна · педиатр · стаж 14 лет")
+    section_header("СПИН-тренажёр · Визит к педиатру")
+    st.markdown(
+        '<div class="spin-doctor"><strong>Асель Аскаровна</strong>'
+        '<small>Врач-педиатр · стаж 14 лет</small></div>', unsafe_allow_html=True,
+    )
     state = st.session_state
     if "visit" not in state:
         state.visit = new_visit()
