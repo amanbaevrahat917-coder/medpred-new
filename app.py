@@ -8,7 +8,7 @@ from zoneinfo import ZoneInfo
 
 import requests
 import streamlit as st
-from groq import Groq, GroqError
+from openai import OpenAI, OpenAIError
 from trainer_access import require_trainer_access
 
 st.set_page_config(page_title="СПИН · Визит к педиатру", page_icon="🩺", layout="wide")
@@ -88,14 +88,21 @@ def db(method, **kwargs):
 
 
 def ask(instructions, messages, as_json=False):
-    api_key = secret("GROQ_API_KEY") or secret("LLM_API_KEY")
+    api_key = secret("OPENROUTER_API_KEY") or secret("LLM_API_KEY")
     if not api_key:
         raise ValueError("missing API key")
     options = {"response_format": {"type": "json_object"}} if as_json else {}
-    response = Groq(api_key=api_key, timeout=30, max_retries=1).chat.completions.create(
-        model=secret("LLM_MODEL") or "openai/gpt-oss-20b",
+    client = OpenAI(
+        api_key=api_key,
+        base_url="https://openrouter.ai/api/v1",
+        timeout=30,
+        max_retries=1,
+    )
+    response = client.chat.completions.create(
+        model=secret("MODEL_NAME") or secret("LLM_MODEL") or "openai/gpt-4o-mini",
         messages=[{"role": "system", "content": instructions}, *messages],
-        temperature=0.2 if as_json else 0.55, **options,
+        temperature=0.2 if as_json else 0.55,
+        **options,
     )
     choice = response.choices[0]
     if choice.finish_reason != "stop" or not (choice.message.content or "").strip():
@@ -268,8 +275,8 @@ def trainer():
         try:
             with st.spinner("Асель Аскаровна отвечает…"):
                 reply = ask(rule, [*v["history"], message])
-        except (GroqError, ValueError):
-            st.warning("Ответ врача не получен. Проверьте лимит и настройки Groq. Реплика сохранена для повтора.")
+        except (OpenAIError, ValueError):
+            st.warning("Ответ врача не получен. Проверьте лимит и настройки OpenRouter. Реплика сохранена для повтора.")
             v["retry"] = True
             st.rerun()
         v["history"].extend([message, {"role": "assistant", "content": reply}])
@@ -280,7 +287,7 @@ def trainer():
         try:
             with st.spinner("Тренер оценивает диалог…"):
                 v["report"] = evaluate(v["case"], v["history"])
-        except (GroqError, ValueError):
+        except (OpenAIError, ValueError):
             st.error("Не удалось получить оценку. Диалог сохранён в этой вкладке. Повторите запрос.")
             return
         st.rerun()
